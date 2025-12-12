@@ -1,36 +1,36 @@
-import {  Router, urlencoded } from "express";
+import { json, Router, urlencoded } from "express";
 import { userModel } from "../models/usersModel.js";
-
+import passport from "passport";
+import { isValidPassword } from "../utils.js";
 const router = Router();
 
-// ESTE METODO ES EL EQUIVALENTE A EXPRESS.JSON(), PERO PARA LEER DATA
-// ENVIADA POR UN FORMULARIO (FORM-URLENCODED)
-router.use(urlencoded({extended:true}));
+// CREAMOS LA RUTA LOGIN FAILED
 
-// //COMO BIEN EXPLIQUÉ, LA BUENA PRÁCTICA ES TENER LAS RESPONSABILIDAES
-// //SEPARADAS, ASÍ QUE ESTE ENDPOINT DE REGISTRO EN REALIDAD SERÁ
-// //REEMPLAZADO POR UNO EN usersRouter.JS
-// router.post("/register", async (req, res, next) => {
-//    const user = req.body;
-//    try {
-//       const users = await userModel.create(user);
-//       res.json(users);
-//    } catch (error) {
-//       console.log(error.message);
-//    }
+router.get("/failed-login", async(req, res, next) => {
+    res.status(400).json({message: "fallo el login"});
+})
+
+router.use(urlencoded({ extended: true }));
+router.use(json());
+
+// EN ESTA RUTA VALIDAREMOS EL PASSWORD
+// router.post("/login", async(req, res, next)=> {
+//     const {email, password} = req.body;
+//     try {
+//         const user = await userModel.findOne({email});
+//         if(isValidPassword(password,user.password)){
+//             req.session.user = user;
+//             res.status(200).redirect("/profile");
+//         }else{
+//             res.status(403).json({message: "fallo el login"});
+//         }
+//     } catch (error) {
+//         console.log(error.message);
+//     }
 // });
 
-router.post("/login", async(req, res, next)=> {
-    const {email, password} = req.body;
-    try {
-        const user = await userModel.findOne({email, password});
-        if(user){
-            req.session.user = user;
-            res.redirect("/profile");
-        }
-    } catch (error) {
-        console.log(error.message);
-    }
+// CAMBIAR LA LOGICA DEL ROUTER USANDO AUTHENTICATE
+router.post("/login", passport.authenticate("login", {failureRedirect: "/api/sessions/failed-login"}), async(req, res, next)=> {
+    res.status(200).json({message: "logueado exitosamente"})
 });
-
 export default router;
