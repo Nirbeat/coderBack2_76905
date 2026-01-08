@@ -1,14 +1,12 @@
 import express from "express";
 import { engine } from "express-handlebars";
-import { mongoConnect } from "./database/mongoConnection.js";
 import { serverRoot } from "./utils.js";
-import usersRouter from "./routes/usersRouter.js";
-import sessionsRouter from "./routes/sessionsRouter.js";
-import viewsRouter from "./routes/viewsRouter.js";
-import passport from "passport";
-import {initializePassport} from "./config/passport.js";
-
-import cookieParser from "cookie-parser";
+import agruparRouter from "./router/agrupar.router.js";
+import restringirRouter from "./router/restringir.router.js";
+import ordenRouter from "./router/orden.routes.js";
+import defaultRouter from "./router/default.router.js";
+import paramsRouter from "./router/params.router.js";
+import usersCustomRouter from "./router/customRouter/usersCustomRouter.js";
 
 const app = express();
 
@@ -17,16 +15,16 @@ app.set('view engine', 'handlebars');
 app.set('views', serverRoot + '/views');
 
 app.use(express.static(serverRoot + '/public'));
-app.use(cookieParser("soylafirmadelserver"));
 
-initializePassport();
-app.use(passport.initialize());
+// USAR LOS ROUTERS
+// app.use("/api/users", agruparRouter)
+// app.use("/api/users", defaultRouter)
+// app.use("/", ordenRouter)
+// app.use("/", restringirRouter)
+// app.use("/", paramsRouter)
+// app.use("/api/users", usersCustomRouter.getRouter())
 
-app.use("/api/sessions", sessionsRouter);
-app.use("/api/users", usersRouter);
-app.use("/", viewsRouter);
 
 app.listen(3000, ()=> {
     console.log("servidor en 3000")
-    mongoConnect().then(()=>console.log("base de datos conectada"));
 });
