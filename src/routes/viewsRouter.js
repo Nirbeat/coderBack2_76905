@@ -1,9 +1,11 @@
 import { Router } from "express";
-import { handleSession, avoidLoginView } from "../middlewares/sessions.middleware.js";
+import passport from "passport";
+import { passportCall } from "../config/passport.js";
 
 const router = Router();
 
-router.get("/login", avoidLoginView, async (req, res, next) => {
+
+router.get("/login", async (req, res, next) => {
     try {
         res.render("login.handlebars");
     } catch (error) {
@@ -11,12 +13,18 @@ router.get("/login", avoidLoginView, async (req, res, next) => {
     }
 });
 
-router.get("/profile", handleSession, async (req, res, next) => {
+// //USAMOS LA ESTRATEGIA DE PASSPORT JWT COMO MIDDLEWARE 
+// router.use(passport.authenticate("jwt", {session:false}));
 
+// SI TENEMOS EL MIDDLEWARE PERSONALIZADO, ES IGUAL
+router.use(passportCall())
+router.get("/profile", async (req, res, next) => {
+    // CON ESTO VEMOS COMO EL HEADER NO LLEGA DESDE EL NAVEGADOR A MENOS
+    // QUE MANDEMOS EL HEADER A MANO
+    // console.log(req.headers.Authorization)
     try {
-        const { first_name, last_name, email } = req.session.user;
         res.render("profile.handlebars", {
-            first_name, last_name, email
+            username : req.user.username
         });
     } catch (error) {
         console.log(error.message)

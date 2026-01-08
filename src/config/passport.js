@@ -1,6 +1,8 @@
 // IMPORTAMOPS TODAS LAS DEPENDENCIAS ÚTILES
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
+import { Strategy as JWTStrategy, ExtractJwt } from "passport-jwt";
+import { Strategy as GitHubStrategy } from "passport-github2";
 import { userModel } from "../models/usersModel.js";
 import { createHash, isValidPassword } from "../utils.js";
 
@@ -39,6 +41,7 @@ import { createHash, isValidPassword } from "../utils.js";
 // EN CASO QUE LAS ESTEMOS USANDO
 export function initializePassport() {
 
+    // ESTRATEGIA LOCAL DE REGISTRO
     passport.use("register", new LocalStrategy({
         passReqToCallback: true,
         usernameField: "email",
@@ -55,7 +58,7 @@ export function initializePassport() {
             }
         }));
 
-
+    // ESTRATEGIA LOCAL DE LOGIN
     passport.use("login", new LocalStrategy({
         usernameField: "email",
         passwordField: "password",
@@ -63,11 +66,11 @@ export function initializePassport() {
     },
         async (username, password, done) => {
             try {
-                const user = await userModel.findOne({email: username});
-                if(user){
-                    if(isValidPassword(password, user.password)){
+                const user = await userModel.findOne({ email: username });
+                if (user) {
+                    if (isValidPassword(password, user.password)) {
                         done(null, user);
-                    }else{
+                    } else {
                         done(null, false);
                     }
                 }
@@ -77,13 +80,80 @@ export function initializePassport() {
         }));
 
 
-    passport.serializeUser((user, done) => {
-        done(null, user._id);
-    });
+    // ESTRATEGIA OAUTH CON GITHUB
+    // TODAS LAS OAUTH FUNCIONAN ELEMENTALMENTE IGUAL
+    // A DIFERENCIA LA LAS ESTRATEGIAS LOCALES, SE SUELE USA UNA ÚNICA
+    // QUE MANEJE REGISTRO Y LOGIN
+    passport.use("github", new GitHubStrategy({
+        clientID: "Ov23lifz5HoJXnH7kc3B",
+        clientSecret: "442e9b9f274f9294cf31642235415d831561135d",
+        callbackURL: "http://localhost:3000/api/sessions/login"
+    }, async (accessToken, refreshToken, profile, done) => {
+        try {
 
-    passport.deserializeUser(async (id, done) => {
-        const user = userModel.findById(id);
-        done(null, user);
-    });
+            // console.log(profile)
+            // SE TOMARAN, DE LA RESPUESTA DE GITHUB, LOS DATOS RELEVANTES
+            const { username } = profile;
+            // SE PROCEDERÁ A CREAR EL USUARIO, COMO EN GITHUB EL NOMBRE
+            // DE USUARIO ES ÚNICO Y EL MAIL PUEDE ESTAR OCULTO, USAREMOS
+            // SIMPLEMENTE EL NOMBRE DE USUARIO
+            const user = await userModel.findOne({ username });
+            if (!user) {
+                const newUser = await userModel.create({username});
+                // AL RETORNAR UN DOCUMENTO, PARA ALGUNAS OPERACIONES
+                // SERA NECESARIO CONVERTIRLO A OBJETO
+                return done(null, newUser.toJSON());
+            } else {
+                return done(null, user.toJSON());
+            }
+        } catch (error) {
+            return done(error, false);
+        }
+    }));
 
+    // ESTRATEGIA DE JWT
+    // OJO, SOLO DEBEMOS USARLA PARA VERIFICAR EL TOKEN
+    passport.use("jwt", new JWTStrategy({
+        // ESTE METODO DE EXTRACCION PUEDE PERSONALIZARSE
+        jwtFromRequest: ExtractJwt.fromExtractors([cookieExtractor]),
+        secretOrKey: "soyelsecretodejwt"
+    },
+        async (payload, done) => {
+            console.log(payload);
+            return done(null, payload);
+        }));
+
+
+    // // ESTAS FUNCIONES SOLO SE USARÁN SI MANEJAMOS SESIONES
+    // passport.serializeUser((user, done) => {
+    //     done(null, user._id);
+    // });
+
+    // passport.deserializeUser(async (id, done) => {
+    //     const user = userModel.findById(id);
+    //     done(null, user);
+    // });
+}
+
+// ESTA FUNCION EXTRAE LA COOKIE
+function cookieExtractor(req){
+    if(req && req.cookies){
+        return req.cookies.jwt
+    }
+}
+
+// CALLBACK PERSONALIZADO
+export function passportCall(){
+    return async (req, res, next) => {
+        // LA DIFERENCIA ES QUE COMO SEGUNDO ARGUMENTO, EN VEZ DE PASAR
+        // UN OBJETO, VAMOS A PASAR UN CALLBACK AUTOEJECUTABLE
+        passport.authenticate("jwt", (err, user, info)=>{
+            if(err) return next(err)
+            if(!user){
+                return res.status(401).json({error: info.toString()})
+            }
+            req.user = user;
+            next();
+        })(req, res, next)
+    }
 }

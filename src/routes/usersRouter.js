@@ -70,7 +70,4 @@ router.delete('/delete', async (req, res, next) => {
    }
 });
 
-// CREAR RUTA DE RESTAURACION DE CONTRASEÑA
-// (explicar caso del put en forms)
-
 export default router;
