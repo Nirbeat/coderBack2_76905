@@ -1,0 +1,12 @@
+import { config } from "dotenv"
+
+config();
+
+// CREAMOS Y EXPORTAMOS UN OBJETO QUE VA A LEER EN ESTE ARCHIVOS TODAS 
+// LAS VARIABLES DE ENTORNO DE UNA VEZ, ASI EVITAMOS IMPORTAR Y 
+// EJECUTAR CONFIG DE DOTENV EN CADA ARCHIVO QUE NECESITEMOS
+export const env = {
+    MONGO_URI : process.env.MONGO_URI,
+    PORT: process.env.PORT,
+    JWT_SECRET: process.env.JWT_SECRET
+}
